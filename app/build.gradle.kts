@@ -24,8 +24,8 @@ android {
         // Android 8.0 o posterior.
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.3.3"
+        versionCode = 7
+        versionName = "0.3.4"
     }
 
     // Firma definitiva de la app (la del APK que se instala en el móvil). Los datos están en
