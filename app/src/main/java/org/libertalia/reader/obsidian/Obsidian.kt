@@ -153,9 +153,12 @@ class Obsidian(private val app: LibertaliaApp) {
                 dao.guardarNota(id, nota, cambiado)
                 algo = true
             }
-            // Las etiquetas de Obsidian no llevan espacios: se respetan las que ya tenía la tarjeta.
+            // Se respetan las etiquetas que ya tenía la tarjeta (las #etiquetas antiguas llevaban
+            // «_» en vez de espacios; los enlaces pueden quitar algún signo).
             val actuales = Etiquetas.de(tarjeta)
-            val nuevas = leido.etiquetas.map { leida -> actuales.firstOrNull { etiquetaObsidian(it) == leida } ?: leida }
+            val nuevas = leido.etiquetas.map { leida ->
+                actuales.firstOrNull { it == leida || etiquetaObsidian(it) == leida || enlaceObsidian(it) == leida } ?: leida
+            }
             if (nuevas.toSet() != actuales.toSet()) {
                 dao.guardarEtiquetas(id, nuevas.distinct().joinToString(", ").ifEmpty { null }, cambiado)
                 algo = true
@@ -213,8 +216,19 @@ class Obsidian(private val app: LibertaliaApp) {
         private val MARCA = Regex("""%%\s*libertalia:([^\s%]+)\s*%%""")
         private val ETIQUETA = Regex("""(?<![\w/#])#([\p{L}\p{N}_/-]+)""")
 
-        /** Una etiqueta como la escribe Obsidian (sin espacios). */
+        /** Un enlace de Obsidian: [[nota]], [[nota|texto]] o [[nota#apartado]] (se queda «nota»). */
+        private val ENLACE = Regex("""\[\[([^\]|#^]+)(?:[|#^][^\]]*)?]]""")
+
+        /** Una etiqueta como #etiqueta de Obsidian (sin espacios); así se escribían antes. */
         fun etiquetaObsidian(etiqueta: String) = etiqueta.trim().replace(Regex("\\s+"), "_")
+
+        /**
+         * Una etiqueta como enlace de Obsidian (decisión del usuario, 2/12): «[[revolución]]» es la
+         * misma nota que enlazan sus propios apuntes, así que en el grafo sale un solo punto.
+         * Se quitan los signos que un enlace no admite.
+         */
+        fun enlaceObsidian(etiqueta: String) =
+            etiqueta.replace(Regex("""[\[\]|#^]"""), " ").replace(Regex("\\s+"), " ").trim()
 
         /**
          * El archivo de un libro: cabecera con su id (para reconocerlo aunque cambie de nombre),
@@ -246,7 +260,8 @@ class Obsidian(private val app: LibertaliaApp) {
                     md.append("\n")
                 }
                 val etiquetas = Etiquetas.de(t)
-                if (etiquetas.isNotEmpty()) md.append(etiquetas.joinToString(" ") { "#" + etiquetaObsidian(it) }).append("\n\n")
+                val enlaces = etiquetas.map(::enlaceObsidian).filter { it.isNotEmpty() }
+                if (enlaces.isNotEmpty()) md.append(enlaces.joinToString(" ") { "[[$it]]" }).append("\n\n")
                 md.append("---\n\n")
             }
             return md.toString()
@@ -270,12 +285,17 @@ class Obsidian(private val app: LibertaliaApp) {
 
         /**
          * La nota es lo que hay en el recuadro `> [!note]`; si no lo hay, el texto suelto que se
-         * haya escrito debajo de la cita. Las etiquetas, todas las #etiqueta del bloque.
+         * haya escrito debajo de la cita. Las etiquetas, los enlaces [[...]] del bloque fuera de
+         * los recuadros (y las #etiquetas, de los archivos de antes o escritas a mano).
          */
         fun leerBloque(bloque: String): Bloque {
             val lineas = bloque.lines()
             val etiquetas = lineas.filterNot { it.trimStart().startsWith(">") }
-                .flatMap { linea -> ETIQUETA.findAll(linea).map { it.groupValues[1] }.toList() }
+                .flatMap { linea ->
+                    ENLACE.findAll(linea).map { it.groupValues[1].trim() }.toList() +
+                        ETIQUETA.findAll(ENLACE.replace(linea, "")).map { it.groupValues[1] }.toList()
+                }
+                .filter { it.isNotEmpty() }
                 .distinct()
             val inicioNota = lineas.indexOfFirst { Regex("""^>\s*\[!note]""", RegexOption.IGNORE_CASE).containsMatchIn(it.trimStart()) }
             val nota = if (inicioNota >= 0) {
@@ -284,7 +304,7 @@ class Obsidian(private val app: LibertaliaApp) {
             } else {
                 lineas.map { it.trim() }
                     .filter { it.isNotEmpty() && it != "---" && !it.startsWith(">") }
-                    .map { linea -> ETIQUETA.replace(linea, "").trim() }
+                    .map { linea -> ETIQUETA.replace(ENLACE.replace(linea, ""), "").trim() }
                     .filter { it.isNotEmpty() }
                     .joinToString("\n").trim()
             }

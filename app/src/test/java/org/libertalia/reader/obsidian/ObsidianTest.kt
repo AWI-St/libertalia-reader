@@ -72,6 +72,28 @@ class ObsidianTest {
     }
 
     @Test
+    fun etiquetasComoEnlaces() {
+        val bloque = Obsidian.leerBloque(
+            """
+            > [!note] Mi nota
+            > Una nota con [[enlace dentro]] que no es etiqueta
+
+            [[revolución]] [[historia antigua]] [[democracia directa|la asamblea]] #antigua
+
+            ---
+            """.trimIndent(),
+        )
+        assertEquals("Una nota con [[enlace dentro]] que no es etiqueta", bloque.nota)
+        assertEquals(listOf("revolución", "historia antigua", "democracia directa", "antigua"), bloque.etiquetas)
+    }
+
+    @Test
+    fun enlaceSinSignosRaros() {
+        assertEquals("historia antigua", Obsidian.enlaceObsidian(" historia  antigua "))
+        assertEquals("a b", Obsidian.enlaceObsidian("a|b"))
+    }
+
+    @Test
     fun etiquetasSinEspacios() {
         assertEquals("historia_antigua", Obsidian.etiquetaObsidian("historia  antigua"))
     }
