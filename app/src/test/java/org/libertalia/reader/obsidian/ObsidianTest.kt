@@ -88,6 +88,13 @@ class ObsidianTest {
     }
 
     @Test
+    fun enlaceEnElTextoEsNota() {
+        val bloque = Obsidian.leerBloque("Esto enlaza con [[otra nota]] y lleva #idea\n\n---")
+        assertEquals("Esto enlaza con [[otra nota]] y lleva", bloque.nota)
+        assertEquals(listOf("idea"), bloque.etiquetas)
+    }
+
+    @Test
     fun enlaceSinSignosRaros() {
         assertEquals("historia antigua", Obsidian.enlaceObsidian(" historia  antigua "))
         assertEquals("a b", Obsidian.enlaceObsidian("a|b"))

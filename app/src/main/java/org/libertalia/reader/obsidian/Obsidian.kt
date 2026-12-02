@@ -219,13 +219,14 @@ class Obsidian(private val app: LibertaliaApp) {
         /** Un enlace de Obsidian: [[nota]], [[nota|texto]] o [[nota#apartado]] (se queda «nota»). */
         private val ENLACE = Regex("""\[\[([^\]|#^]+)(?:[|#^][^\]]*)?]]""")
 
-        /** Una etiqueta como #etiqueta de Obsidian (sin espacios); así se escribían antes. */
+        /** Una etiqueta como #etiqueta de Obsidian (sin espacios: «historia antigua» → #historia_antigua). */
         fun etiquetaObsidian(etiqueta: String) = etiqueta.trim().replace(Regex("\\s+"), "_")
 
         /**
-         * Una etiqueta como enlace de Obsidian (decisión del usuario, 2/12): «[[revolución]]» es la
-         * misma nota que enlazan sus propios apuntes, así que en el grafo sale un solo punto.
-         * Se quitan los signos que un enlace no admite.
+         * Una etiqueta como enlace de Obsidian («[[revolución]]»). La versión 0.3.2 las escribía así;
+         * se volvió a #etiqueta (decisión del usuario, 2/12: al tocar un enlace Obsidian abre una
+         * nota vacía, y al tocar una #etiqueta busca todas las notas que la llevan). Sirve para
+         * reconocer las etiquetas de los archivos escritos por la 0.3.2.
          */
         fun enlaceObsidian(etiqueta: String) =
             etiqueta.replace(Regex("""[\[\]|#^]"""), " ").replace(Regex("\\s+"), " ").trim()
@@ -260,8 +261,7 @@ class Obsidian(private val app: LibertaliaApp) {
                     md.append("\n")
                 }
                 val etiquetas = Etiquetas.de(t)
-                val enlaces = etiquetas.map(::enlaceObsidian).filter { it.isNotEmpty() }
-                if (enlaces.isNotEmpty()) md.append(enlaces.joinToString(" ") { "[[$it]]" }).append("\n\n")
+                if (etiquetas.isNotEmpty()) md.append(etiquetas.joinToString(" ") { "#" + etiquetaObsidian(it) }).append("\n\n")
                 md.append("---\n\n")
             }
             return md.toString()
@@ -285,14 +285,15 @@ class Obsidian(private val app: LibertaliaApp) {
 
         /**
          * La nota es lo que hay en el recuadro `> [!note]`; si no lo hay, el texto suelto que se
-         * haya escrito debajo de la cita. Las etiquetas, los enlaces [[...]] del bloque fuera de
-         * los recuadros (y las #etiquetas, de los archivos de antes o escritas a mano).
+         * haya escrito debajo de la cita. Las etiquetas: las #etiquetas fuera de los recuadros, y
+         * los enlaces [[...]] de una línea que solo tiene etiquetas o enlaces (así escribía la 0.3.2;
+         * un enlace dentro de un texto es parte de la nota, no una etiqueta).
          */
         fun leerBloque(bloque: String): Bloque {
             val lineas = bloque.lines()
             val etiquetas = lineas.filterNot { it.trimStart().startsWith(">") }
                 .flatMap { linea ->
-                    ENLACE.findAll(linea).map { it.groupValues[1].trim() }.toList() +
+                    (if (soloEtiquetas(linea)) ENLACE.findAll(linea).map { it.groupValues[1].trim() }.toList() else emptyList()) +
                         ETIQUETA.findAll(ENLACE.replace(linea, "")).map { it.groupValues[1] }.toList()
                 }
                 .filter { it.isNotEmpty() }
@@ -303,13 +304,17 @@ class Obsidian(private val app: LibertaliaApp) {
                     .joinToString("\n") { it.trimStart().removePrefix(">").removePrefix(" ") }.trim()
             } else {
                 lineas.map { it.trim() }
-                    .filter { it.isNotEmpty() && it != "---" && !it.startsWith(">") }
-                    .map { linea -> ETIQUETA.replace(ENLACE.replace(linea, ""), "").trim() }
+                    .filter { it.isNotEmpty() && it != "---" && !it.startsWith(">") && !soloEtiquetas(it) }
+                    .map { linea -> ETIQUETA.replace(linea, "").trim() }
                     .filter { it.isNotEmpty() }
                     .joinToString("\n").trim()
             }
             return Bloque(nota.ifEmpty { null }, etiquetas)
         }
+
+        /** Una línea que solo tiene #etiquetas o enlaces [[...]]. */
+        private fun soloEtiquetas(linea: String) =
+            linea.isNotBlank() && ETIQUETA.replace(ENLACE.replace(linea, ""), "").isBlank()
 
         private fun huella(texto: String): String =
             MessageDigest.getInstance("SHA-256").digest(texto.toByteArray()).joinToString("") { "%02x".format(it) }
