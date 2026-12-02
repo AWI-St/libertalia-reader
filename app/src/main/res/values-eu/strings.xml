@@ -452,9 +452,15 @@
     <string name="actualizacion_error">Ezin izan da egiaztatu. Interneteko konexiorik ba al duzu?</string>
     <string name="actualizacion_hay_nueva">Bertsio berri bat dago: %1$s</string>
     <string name="actualizacion_titulo">Bertsio berria</string>
-    <string name="actualizacion_texto">Libertalia Reader-en bertsio berri bat dago: %1$s (%2$s duzu). «Deskargatu» sakatuta, APKa GitHub-etik deskargatzen da; amaitzean ireki, gainean instalatzeko, ezer galdu gabe.</string>
+    <string name="actualizacion_texto">Libertalia Reader-en bertsio berri bat dago: %1$s (%2$s duzu). «Deskargatu» sakatuta, aplikazioak APKa GitHub-etik Deskargak karpetara deskargatzen du eta instalatzailea irekitzen du gainean instalatzeko, ezer galdu gabe.</string>
     <string name="actualizacion_descargar">Deskargatu</string>
     <string name="actualizacion_ahora_no">Orain ez</string>
+    <string name="actualizacion_descargando">%1$s bertsioa deskargatzen…</string>
+    <string name="actualizacion_segundo_plano">Jarraitu atzeko planoan</string>
+    <string name="actualizacion_fallo">Ezin izan da deskargatu. Interneteko konexiorik ba al dago?</string>
+    <string name="actualizacion_abrir_pagina">Ireki GitHub-en</string>
+    <string name="apk_borrar_titulo">APKa ezabatu?</string>
+    <string name="apk_borrar_texto">Aplikazioa eguneratuta dago. «%1$s» instalazio-fitxategia (%2$s) Deskargak karpetan dago oraindik eta ez da behar. Ezabatu?</string>
     <string name="importar_borrar_copia_texto">Kopia-fitxategi hau mugikorrean dago eta ez da behar jada: zuen guztia zure liburutegian dago orain.</string>
     <string name="importar_borrar_copia">Ezabatu kopia-fitxategia</string>
     <string name="importar_borrar_copia_titulo">«%1$s» ezabatu nahi duzu?</string>

@@ -85,6 +85,8 @@ class MainActivity : AppCompatActivity() {
 
     /** Versión nueva en GitHub de la que hay que avisar («Buscar actualizaciones»). */
     private var versionNueva by mutableStateOf<org.libertalia.reader.actualizaciones.VersionNueva?>(null)
+    /** Un APK de actualización que descargó la app y ya no hace falta (la versión ya está instalada). */
+    private var apkSobrante by mutableStateOf<org.libertalia.reader.actualizaciones.DescargaApk.ApkSobrante?>(null)
 
     /** Archivo recibido con «Abrir con» antes de haber elegido la carpeta. */
     private var archivoPendiente: Uri? = null
@@ -168,6 +170,14 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) abrirCopiaAutomatica = intent.getBooleanExtra(EXTRA_ABRIR_COPIA_AUTOMATICA, false)
         // Si la última copia automática falló, se avisa también dentro de la app.
         if (savedInstanceState == null && app.copiaAutomatica.info().falla) mensaje = getString(R.string.copia_fallo_aviso)
+        // Tras actualizar: ¿borrar de Descargas el APK que descargó la app?
+        if (savedInstanceState == null) {
+            lifecycleScope.launch {
+                apkSobrante = withContext(Dispatchers.IO) {
+                    org.libertalia.reader.actualizaciones.DescargaApk.sobrante(this@MainActivity, app.preferencias)
+                }
+            }
+        }
         // «Buscar actualizaciones» (si está activado): como mucho una vez al día, y se avisa
         // una sola vez de cada versión nueva.
         if (savedInstanceState == null && org.libertalia.reader.actualizaciones.Actualizaciones.tocaComprobar(app.preferencias)) {
@@ -249,6 +259,13 @@ class MainActivity : AppCompatActivity() {
                                 org.libertalia.reader.actualizaciones.DialogoActualizacion(nueva, alCerrar = {
                                     app.preferencias.versionAvisada = nueva.version
                                     versionNueva = null
+                                })
+                            }
+                            apkSobrante?.let { apk ->
+                                org.libertalia.reader.actualizaciones.DialogoBorrarApk(apk, alResponder = { borrar ->
+                                    val dl = org.libertalia.reader.actualizaciones.DescargaApk
+                                    if (borrar) dl.borrar(this@MainActivity, app.preferencias) else dl.olvidar(app.preferencias)
+                                    apkSobrante = null
                                 })
                             }
                             // Un archivo nuevo llegó con «Abrir con»: ¿añadir a la biblioteca o solo leer?

@@ -397,9 +397,15 @@ actualizacion_al_dia	Tes a última versión (%1$s)
 actualizacion_error	Non se puido comprobar. Hai conexión a internet?
 actualizacion_hay_nueva	Hai unha versión nova: %1$s
 actualizacion_titulo	Versión nova
-actualizacion_texto	Hai unha versión nova de Libertalia Reader: %1$s (tes a %2$s). Ao tocar «Descargar» descárgase o APK desde GitHub; ábreo ao rematar para instalalo enriba, sen perder nada.
+actualizacion_texto	Hai unha versión nova de Libertalia Reader: %1$s (tes a %2$s). Ao tocar «Descargar», a app descarga o APK desde GitHub en Descargas e abre o instalador para instalala enriba, sen perder nada.
 actualizacion_descargar	Descargar
 actualizacion_ahora_no	Agora non
+actualizacion_descargando	Descargando a versión %1$s…
+actualizacion_segundo_plano	Seguir en segundo plano
+actualizacion_fallo	Non se puido descargar. Hai conexión a internet?
+actualizacion_abrir_pagina	Abrir en GitHub
+apk_borrar_titulo	Borrar o APK?
+apk_borrar_texto	A app xa está actualizada. O ficheiro de instalación «%1$s» (%2$s) segue en Descargas e xa non fai falta. Bórralo?
 importar_borrar_copia_texto	Este ficheiro de copia está no móbil e xa non fai falta: todo o que tiña está agora na túa biblioteca.
 importar_borrar_copia	Borrar o ficheiro de copia
 importar_borrar_copia_titulo	Borrar «%1$s»?

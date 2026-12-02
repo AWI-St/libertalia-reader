@@ -397,9 +397,15 @@ actualizacion_al_dia	Tens l’última versió (%1$s)
 actualizacion_error	No s’ha pogut comprovar. Tens connexió a internet?
 actualizacion_hay_nueva	Hi ha una versió nova: %1$s
 actualizacion_titulo	Versió nova
-actualizacion_texto	Hi ha una versió nova de Libertalia Reader: %1$s (tens la %2$s). En tocar «Baixar» es baixa l’APK des de GitHub; obre’l en acabar per instal·lar-lo a sobre, sense perdre res.
+actualizacion_texto	Hi ha una versió nova de Libertalia Reader: %1$s (tens la %2$s). En tocar «Baixar», l’app baixa l’APK des de GitHub a Baixades i obre l’instal·lador per instal·lar-la a sobre, sense perdre res.
 actualizacion_descargar	Baixar
 actualizacion_ahora_no	Ara no
+actualizacion_descargando	Baixant la versió %1$s…
+actualizacion_segundo_plano	Continuar en segon pla
+actualizacion_fallo	No s’ha pogut baixar. Hi ha connexió a internet?
+actualizacion_abrir_pagina	Obrir a GitHub
+apk_borrar_titulo	Esborrar l’APK?
+apk_borrar_texto	L’app ja està actualitzada. El fitxer d’instal·lació «%1$s» (%2$s) encara és a Baixades i ja no cal. L’esborres?
 importar_borrar_copia_texto	Aquest fitxer de còpia és al mòbil i ja no cal: tot el que tenia és ara a la teva biblioteca.
 importar_borrar_copia	Esborra el fitxer de còpia
 importar_borrar_copia_titulo	Vols esborrar «%1$s»?

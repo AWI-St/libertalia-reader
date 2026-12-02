@@ -20,6 +20,9 @@
     <!-- Solo para «Buscar actualizaciones» en GitHub (Ajustes; desactivado de entrada).
          La app no se conecta a internet para nada más. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Solo para abrir el instalador con la versión nueva que descarga «Buscar actualizaciones».
+         La instalación la confirma siempre el usuario. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Lectura en voz alta con la pantalla apagada (servicio con notificación de controles). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />

@@ -452,9 +452,15 @@
     <string name="actualizacion_error">Could not check. Are you connected to the internet?</string>
     <string name="actualizacion_hay_nueva">A new version is available: %1$s</string>
     <string name="actualizacion_titulo">New version</string>
-    <string name="actualizacion_texto">A new version of Libertalia Reader is available: %1$s (you have %2$s). Tap “Download” to get the APK from GitHub; open it when it finishes to install it over the current one, without losing anything.</string>
+    <string name="actualizacion_texto">A new version of Libertalia Reader is available: %1$s (you have %2$s). Tap “Download” and the app will download the APK from GitHub to Downloads and open the installer to install it over the current one, without losing anything.</string>
     <string name="actualizacion_descargar">Download</string>
     <string name="actualizacion_ahora_no">Not now</string>
+    <string name="actualizacion_descargando">Downloading version %1$s…</string>
+    <string name="actualizacion_segundo_plano">Continue in background</string>
+    <string name="actualizacion_fallo">Could not download. Are you connected to the internet?</string>
+    <string name="actualizacion_abrir_pagina">Open on GitHub</string>
+    <string name="apk_borrar_titulo">Delete the APK?</string>
+    <string name="apk_borrar_texto">The app is up to date. The installation file “%1$s” (%2$s) is still in Downloads and is no longer needed. Delete it?</string>
     <string name="importar_borrar_copia_texto">This backup file is on your phone and is no longer needed: everything it had is now in your library.</string>
     <string name="importar_borrar_copia">Delete the backup file</string>
     <string name="importar_borrar_copia_titulo">Delete “%1$s”?</string>

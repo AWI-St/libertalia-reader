@@ -397,9 +397,15 @@ actualizacion_al_dia	You have the latest version (%1$s)
 actualizacion_error	Could not check. Are you connected to the internet?
 actualizacion_hay_nueva	A new version is available: %1$s
 actualizacion_titulo	New version
-actualizacion_texto	A new version of Libertalia Reader is available: %1$s (you have %2$s). Tap “Download” to get the APK from GitHub; open it when it finishes to install it over the current one, without losing anything.
+actualizacion_texto	A new version of Libertalia Reader is available: %1$s (you have %2$s). Tap “Download” and the app will download the APK from GitHub to Downloads and open the installer to install it over the current one, without losing anything.
 actualizacion_descargar	Download
 actualizacion_ahora_no	Not now
+actualizacion_descargando	Downloading version %1$s…
+actualizacion_segundo_plano	Continue in background
+actualizacion_fallo	Could not download. Are you connected to the internet?
+actualizacion_abrir_pagina	Open on GitHub
+apk_borrar_titulo	Delete the APK?
+apk_borrar_texto	The app is up to date. The installation file “%1$s” (%2$s) is still in Downloads and is no longer needed. Delete it?
 importar_borrar_copia_texto	This backup file is on your phone and is no longer needed: everything it had is now in your library.
 importar_borrar_copia	Delete the backup file
 importar_borrar_copia_titulo	Delete “%1$s”?

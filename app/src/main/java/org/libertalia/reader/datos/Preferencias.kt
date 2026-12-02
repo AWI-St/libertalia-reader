@@ -53,7 +53,19 @@ class Preferencias(contexto: Context) {
         get() = prefs.getString(CLAVE_VERSION_AVISADA, null)
         set(valor) = prefs.edit { putString(CLAVE_VERSION_AVISADA, valor) }
 
+    /** El APK de una versión nueva que descargó la app (id del gestor de descargas; -1 = ninguno). */
+    var apkDescargaId: Long
+        get() = prefs.getLong(CLAVE_APK_ID, -1L)
+        set(valor) = prefs.edit { putLong(CLAVE_APK_ID, valor) }
+
+    /** La versión de ese APK («0.3.2»): cuando ya esté instalada, se ofrece borrarlo. */
+    var apkDescargaVersion: String?
+        get() = prefs.getString(CLAVE_APK_VERSION, null)
+        set(valor) = prefs.edit { putString(CLAVE_APK_VERSION, valor) }
+
     private companion object {
+        const val CLAVE_APK_ID = "apk_descarga_id"
+        const val CLAVE_APK_VERSION = "apk_descarga_version"
         const val CLAVE_BUSCAR_ACTUALIZACIONES = "buscar_actualizaciones"
         const val CLAVE_ULTIMA_COMPROBACION = "ultima_comprobacion"
         const val CLAVE_VERSION_AVISADA = "version_avisada"

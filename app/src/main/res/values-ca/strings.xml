@@ -452,9 +452,15 @@
     <string name="actualizacion_error">No s’ha pogut comprovar. Tens connexió a internet?</string>
     <string name="actualizacion_hay_nueva">Hi ha una versió nova: %1$s</string>
     <string name="actualizacion_titulo">Versió nova</string>
-    <string name="actualizacion_texto">Hi ha una versió nova de Libertalia Reader: %1$s (tens la %2$s). En tocar «Baixar» es baixa l’APK des de GitHub; obre’l en acabar per instal·lar-lo a sobre, sense perdre res.</string>
+    <string name="actualizacion_texto">Hi ha una versió nova de Libertalia Reader: %1$s (tens la %2$s). En tocar «Baixar», l’app baixa l’APK des de GitHub a Baixades i obre l’instal·lador per instal·lar-la a sobre, sense perdre res.</string>
     <string name="actualizacion_descargar">Baixar</string>
     <string name="actualizacion_ahora_no">Ara no</string>
+    <string name="actualizacion_descargando">Baixant la versió %1$s…</string>
+    <string name="actualizacion_segundo_plano">Continuar en segon pla</string>
+    <string name="actualizacion_fallo">No s’ha pogut baixar. Hi ha connexió a internet?</string>
+    <string name="actualizacion_abrir_pagina">Obrir a GitHub</string>
+    <string name="apk_borrar_titulo">Esborrar l’APK?</string>
+    <string name="apk_borrar_texto">L’app ja està actualitzada. El fitxer d’instal·lació «%1$s» (%2$s) encara és a Baixades i ja no cal. L’esborres?</string>
     <string name="importar_borrar_copia_texto">Aquest fitxer de còpia és al mòbil i ja no cal: tot el que tenia és ara a la teva biblioteca.</string>
     <string name="importar_borrar_copia">Esborra el fitxer de còpia</string>
     <string name="importar_borrar_copia_titulo">Vols esborrar «%1$s»?</string>

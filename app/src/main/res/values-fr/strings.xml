@@ -452,9 +452,15 @@
     <string name="actualizacion_error">Impossible de vérifier. Êtes-vous connecté à internet ?</string>
     <string name="actualizacion_hay_nueva">Une nouvelle version est disponible : %1$s</string>
     <string name="actualizacion_titulo">Nouvelle version</string>
-    <string name="actualizacion_texto">Une nouvelle version de Libertalia Reader est disponible : %1$s (vous avez la %2$s). Touchez « Télécharger » pour récupérer l’APK sur GitHub ; ouvrez-le à la fin pour l’installer par-dessus, sans rien perdre.</string>
+    <string name="actualizacion_texto">Une nouvelle version de Libertalia Reader est disponible : %1$s (vous avez la %2$s). Touchez « Télécharger » : l’app télécharge l’APK depuis GitHub dans Téléchargements et ouvre l’installateur pour l’installer par-dessus, sans rien perdre.</string>
     <string name="actualizacion_descargar">Télécharger</string>
     <string name="actualizacion_ahora_no">Pas maintenant</string>
+    <string name="actualizacion_descargando">Téléchargement de la version %1$s…</string>
+    <string name="actualizacion_segundo_plano">Continuer en arrière-plan</string>
+    <string name="actualizacion_fallo">Échec du téléchargement. Êtes-vous connecté à internet ?</string>
+    <string name="actualizacion_abrir_pagina">Ouvrir sur GitHub</string>
+    <string name="apk_borrar_titulo">Supprimer l’APK ?</string>
+    <string name="apk_borrar_texto">L’app est à jour. Le fichier d’installation « %1$s » (%2$s) est encore dans Téléchargements et ne sert plus. Le supprimer ?</string>
     <string name="importar_borrar_copia_texto">Ce fichier de sauvegarde est sur le téléphone et n’est plus utile : tout son contenu est maintenant dans votre bibliothèque.</string>
     <string name="importar_borrar_copia">Supprimer le fichier de sauvegarde</string>
     <string name="importar_borrar_copia_titulo">Supprimer « %1$s » ?</string>

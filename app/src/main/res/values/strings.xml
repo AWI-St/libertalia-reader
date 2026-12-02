@@ -512,9 +512,15 @@
     <string name="actualizacion_error">No se ha podido comprobar. ¿Hay conexión a internet?</string>
     <string name="actualizacion_hay_nueva">Hay una versión nueva: %1$s</string>
     <string name="actualizacion_titulo">Versión nueva</string>
-    <string name="actualizacion_texto">Hay una versión nueva de Libertalia Reader: %1$s (tienes la %2$s). Al pulsar «Descargar» se descarga el APK desde GitHub; ábrelo al terminar para instalarlo encima, sin perder nada.</string>
+    <string name="actualizacion_texto">Hay una versión nueva de Libertalia Reader: %1$s (tienes la %2$s). Al pulsar «Descargar», la app descarga el APK desde GitHub en Descargas y abre el instalador para instalarlo encima, sin perder nada.</string>
     <string name="actualizacion_descargar">Descargar</string>
     <string name="actualizacion_ahora_no">Ahora no</string>
+    <string name="actualizacion_descargando">Descargando la versión %1$s…</string>
+    <string name="actualizacion_segundo_plano">Seguir en segundo plano</string>
+    <string name="actualizacion_fallo">No se ha podido descargar. ¿Hay conexión a internet?</string>
+    <string name="actualizacion_abrir_pagina">Abrir en GitHub</string>
+    <string name="apk_borrar_titulo">¿Borrar el APK?</string>
+    <string name="apk_borrar_texto">La app ya está actualizada. El archivo de instalación «%1$s» (%2$s) sigue en Descargas y ya no hace falta. ¿Lo borras?</string>
     <string name="importar_borrar_copia_texto">Este archivo de copia está en el móvil y ya no hace falta: todo lo que tenía está ahora en tu biblioteca.</string>
     <string name="importar_borrar_copia">Borrar el archivo de copia</string>
     <string name="importar_borrar_copia_titulo">¿Borrar «%1$s»?</string>

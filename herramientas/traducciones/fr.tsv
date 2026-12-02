@@ -397,9 +397,15 @@ actualizacion_al_dia	Vous avez la dernière version (%1$s)
 actualizacion_error	Impossible de vérifier. Êtes-vous connecté à internet ?
 actualizacion_hay_nueva	Une nouvelle version est disponible : %1$s
 actualizacion_titulo	Nouvelle version
-actualizacion_texto	Une nouvelle version de Libertalia Reader est disponible : %1$s (vous avez la %2$s). Touchez « Télécharger » pour récupérer l’APK sur GitHub ; ouvrez-le à la fin pour l’installer par-dessus, sans rien perdre.
+actualizacion_texto	Une nouvelle version de Libertalia Reader est disponible : %1$s (vous avez la %2$s). Touchez « Télécharger » : l’app télécharge l’APK depuis GitHub dans Téléchargements et ouvre l’installateur pour l’installer par-dessus, sans rien perdre.
 actualizacion_descargar	Télécharger
 actualizacion_ahora_no	Pas maintenant
+actualizacion_descargando	Téléchargement de la version %1$s…
+actualizacion_segundo_plano	Continuer en arrière-plan
+actualizacion_fallo	Échec du téléchargement. Êtes-vous connecté à internet ?
+actualizacion_abrir_pagina	Ouvrir sur GitHub
+apk_borrar_titulo	Supprimer l’APK ?
+apk_borrar_texto	L’app est à jour. Le fichier d’installation « %1$s » (%2$s) est encore dans Téléchargements et ne sert plus. Le supprimer ?
 importar_borrar_copia_texto	Ce fichier de sauvegarde est sur le téléphone et n’est plus utile : tout son contenu est maintenant dans votre bibliothèque.
 importar_borrar_copia	Supprimer le fichier de sauvegarde
 importar_borrar_copia_titulo	Supprimer « %1$s » ?
