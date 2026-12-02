@@ -44,10 +44,8 @@ class VolcarPdfActivity : ComponentActivity() {
         PDFBoxResourceLoader.init(contexto)
         val contentResolver = contexto.contentResolver
         val salida = File(contexto.filesDir, "volcados").apply { deleteRecursively(); mkdirs() }
-        val arbol = contentResolver.persistedUriPermissions
-            .map { it.uri }
-            .firstOrNull { DocumentsContract.isTreeUri(it) } ?: return 0
-        val carpeta = DocumentFile.fromTreeUri(contexto, arbol) ?: return 0
+        // La carpeta de Libertalia (no la de Obsidian, que también tiene permiso).
+        val carpeta = (contexto as org.libertalia.reader.LibertaliaApp).carpeta.carpeta() ?: return 0
         var hechos = 0
         carpeta.listFiles()
             .filter { it.name?.endsWith(".pdf", ignoreCase = true) == true }

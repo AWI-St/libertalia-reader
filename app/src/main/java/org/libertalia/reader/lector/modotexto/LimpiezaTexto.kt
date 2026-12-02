@@ -52,7 +52,7 @@ object LimpiezaTexto {
      */
     fun limpiar(paginasOriginales: List<PaginaPdf>, detectarNotas: Boolean = true): List<PaginaLimpia> {
         val paginas = repararLigaduras(repararIPartida(paginasOriginales)).map { pagina ->
-            pagina.copy(lineas = pagina.lineas.map { it.copy(texto = quitarEspaciosSobrantes(it.texto)) })
+            pagina.copy(lineas = ordenarFranjas(pagina.lineas).map { it.copy(texto = quitarEspaciosSobrantes(it.texto)) })
         }
         val cuerpo = tamanoCuerpo(paginas)
         // ¿El libro marca sus llamadas con números volados dentro del texto? (Los escaneos
@@ -136,7 +136,9 @@ object LimpiezaTexto {
                 // Pegada al signo («autores)3», «social.9») o con un espacio y detrás una
                 // mayúscula o el final («el Informe”. 1 Muy»); no «art. 20.», que es un artículo.
                 val signo = "(?<=[.,;:)\\]”»\"'’?!…])"
-                val llamada = Regex("$signo$numero(?![0-9])(?=\\s|$|[.,;:)])|$signo\\s$numero(?=\\s+[\\p{Lu}¿¡«“\"(]|\\s*$)")
+                // También entre paréntesis detrás de una palabra («la reforma del año pasado (1);»).
+                val llamada = Regex("$signo$numero(?![0-9])(?=\\s|$|[.,;:)])|$signo\\s$numero(?=\\s+[\\p{Lu}¿¡«“\"(]|\\s*$)|" +
+                    "(?<=[\\p{L}0-9.,;:)”»\"'’?!…])\\s?\\($numero\\)(?=[\\s.,;:–—]|$)")
                 val i = bloques.indexOfFirst { it is Bloque.Parrafo && llamada.containsMatchIn(it.texto) }
                 if (i >= 0) {
                     val b = bloques[i] as Bloque.Parrafo
@@ -326,12 +328,17 @@ object LimpiezaTexto {
         return cuentas.filterValues { it >= minimo }.keys
     }
 
+    private val CABECERA_CON_NUMERO = Regex("^\\s*[0-9]{1,4}\\s+[/|·•]\\s+\\p{L}.{0,80}|.{0,80}\\p{L}\\s+[/|·•]\\s+[0-9]{1,4}\\s*$")
+
     private fun esCabeceraOPie(linea: LineaPdf, pagina: PaginaPdf, repetidas: Set<String>): Boolean {
         if (linea.texto.isBlank()) return true
         // La rayita que separa el texto de las notas («_____»).
         if (linea.texto.all { it in "_-–—. " }) return true
         if (!enZonaDeArriba(linea, pagina) && !enZonaDeAbajo(linea, pagina)) return false
         if (NUMERO_PAGINA.matches(linea.texto)) return true
+        // El número de página junto al título del libro o del capítulo («10 / NOMBRE DEL AUTOR»,
+        // «PRÓLOGO / 11»), aunque se repita en pocas páginas.
+        if (CABECERA_CON_NUMERO.matches(linea.texto)) return true
         val clave = claveRepeticion(linea.texto)
         // Casi igual que una repetida (en los escaneos alguna letra se lee mal: «VNED»).
         return clave in repetidas || repetidas.any { parecidas(it, clave) }
@@ -427,6 +434,8 @@ object LimpiezaTexto {
         // empiecen por número y tengan letra pequeña.
         val enIndice = (inicio until lineas.size).count { LINEA_DE_INDICE.containsMatchIn(lineas[it].texto) }
         if (enIndice * 2 >= lineas.size - inicio) return lineas to emptyList()
+        // Ni un índice sin puntos («1. Título del apartado 7»).
+        if (lineasDeIndice(lineas.subList(inicio, lineas.size)).size * 2 >= lineas.size - inicio) return lineas to emptyList()
 
         // Una nota nueva empieza con su número (o lo que el escaneo dejó de él)
         // o con la primera línea metida hacia dentro.
@@ -485,6 +494,27 @@ object LimpiezaTexto {
     }
 
     /**
+     * Algunos PDF guardan los trozos de la página en otro orden (el pie de imprenta de abajo
+     * antes que el texto de arriba). La página se parte en tramos que van bajando; si los
+     * tramos no se solapan en altura, se ordenan de arriba abajo. Si se solapan (dos columnas,
+     * o el pie de una foto), se dejan como están.
+     */
+    fun ordenarFranjas(lineas: List<LineaPdf>): List<LineaPdf> {
+        if (lineas.size < 2) return lineas
+        val tramos = mutableListOf(mutableListOf(lineas.first()))
+        for (l in lineas.drop(1)) {
+            val previa = tramos.last().last()
+            if (l.y < previa.y - maxOf(l.tamano, previa.tamano)) tramos += mutableListOf(l) else tramos.last() += l
+        }
+        if (tramos.size < 2) return lineas
+        val franjas = tramos.map { t -> t.minOf { it.y } to t.maxOf { it.y } }
+        val separadas = franjas.indices.all { i ->
+            franjas.indices.all { j -> i == j || franjas[i].second < franjas[j].first || franjas[j].second < franjas[i].first }
+        }
+        return if (separadas) tramos.sortedBy { t -> t.minOf { it.y } }.flatten() else lineas
+    }
+
+    /**
      * Algunos PDF guardan al final de la página textos que están más arriba (el pie de una
      * foto, «Foto 1»). Se ponen en su sitio para que no tapen las notas, que van debajo.
      */
@@ -516,6 +546,21 @@ object LimpiezaTexto {
 
     private val NO_ES_NUMERO = Regex("^\\s*\\d{1,3}(\\p{Ll}|\\)[.,;])")
 
+    /**
+     * Las líneas de un índice sin puntos («1. Título del apartado 7»): acaban en un número
+     * suelto, y esos números van creciendo. Hacen falta al menos tres.
+     */
+    private fun lineasDeIndice(lineas: List<LineaPdf>): Set<LineaPdf> {
+        val conNumero = lineas.filter { FIN_CON_PAGINA.containsMatchIn(it.texto) }
+        if (conNumero.size < 3) return emptySet()
+        val numeros = conNumero.map { FIN_CON_PAGINA.find(it.texto)!!.groupValues[1].toInt() }
+        if (numeros.zipWithNext().any { (a, b) -> b < a }) return emptySet()
+        return conNumero.toSet()
+    }
+
+    /** Termina en un número de página suelto, detrás de una letra («apartado 23»). */
+    private val FIN_CON_PAGINA = Regex("\\p{L}[)”»]?\\s+(\\d{1,3})$")
+
     /** Línea de un índice: puntos (o rayas) seguidos del número de página. */
     private val LINEA_DE_INDICE = Regex("[.…·_-]{4,}\\s*[0-9ivxlc]{1,4}\\b", RegexOption.IGNORE_CASE)
 
@@ -546,6 +591,21 @@ object LimpiezaTexto {
             ?: lineas.zipWithNext { a, b -> b.y - a.y }.filter { it > 0 && it < cuerpo * 3 }.sorted()
         val interlinea = if (saltos.isEmpty()) cuerpo * 1.3f else saltos[saltos.size / 2]
 
+        // En una página de índice, cada línea es un apartado.
+        val deIndice = lineasDeIndice(lineas).takeIf { it.size * 2 >= lineas.size } ?: emptySet()
+        // Las líneas cortas, centradas y solas (con hueco encima y debajo) que no acaban en
+        // punto ni coma.
+        val centradas = lineas.indices.filter { i ->
+            val l = lineas[i]
+            val hueco = interlinea * 1.4f
+            l !in deIndice && l.texto.length <= 60 && l.x > margen + cuerpo * 3 &&
+                abs((l.x + l.xFin) / 2 - (margen + finHabitual) / 2) < cuerpo * 1.5f &&
+                l.texto.any { it.isLetter() } && !FIN_DE_FRASE.containsMatchIn(l.texto) &&
+                !l.texto.trimEnd().endsWith(",") &&
+                (i == 0 || l.y - lineas[i - 1].y > hueco) &&
+                (i == lineas.lastIndex || lineas[i + 1].y - l.y > hueco)
+        }.map { lineas[it] }.toSet()
+
         val bloques = mutableListOf<Bloque>()
         var anterior: LineaPdf? = null
         for (linea in lineas) {
@@ -555,7 +615,10 @@ object LimpiezaTexto {
             val salto = anterior?.let { linea.y - it.y } ?: 0f
             val grande = linea.tamano >= cuerpo * 1.2f
             val sigueTitulo = ultimo is Bloque.Titulo && grande && salto in 0f..(linea.tamano * 1.8f)
-            val esTitulo = ((grande && linea.texto.length <= 150) || enMayusculas(linea.texto)) &&
+            // Una línea corta y centrada que no acaba en punto («PRÓLOGO», «Primera Parte»):
+            // título en negrita con la letra del texto.
+            val centrada = linea in centradas
+            val esTitulo = ((grande && linea.texto.length <= 150) || enMayusculas(linea.texto) || centrada) &&
                 (linea.texto.firstOrNull { it.isLetter() }?.isLowerCase() != true || sigueTitulo ||
                     ROMANO_MINUSCULA.containsMatchIn(linea.texto)) &&
                 // Ni una línea que empieza con paréntesis y sigue una frase sin acabar, sin hueco
@@ -573,6 +636,7 @@ object LimpiezaTexto {
                 else -> {
                     val prev = anterior
                     val nuevoParrafo = ultimo !is Bloque.Parrafo || prev == null ||
+                        linea in deIndice || prev in deIndice ||
                         salto > interlinea * 1.45f || salto < 0 ||
                         // Sangría al principio de la línea (más a la derecha que la anterior;
                         // así las citas largas, con todas sus líneas metidas, no se rompen).

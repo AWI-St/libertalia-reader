@@ -108,7 +108,7 @@ class PdfSinTexto : Exception()
 object ModoTexto {
 
     /** Si cambia la forma de limpiar el texto, se sube y los EPUB se vuelven a crear. */
-    private const val VERSION = 25
+    private const val VERSION = 26
 
     private fun carpeta(contexto: Context, idLibro: String) = File(contexto.filesDir, "modo-texto/$idLibro")
     /** Con las notas al pie desactivadas se guarda otra versión del texto («-sin-notas»). */
