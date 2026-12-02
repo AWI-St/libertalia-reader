@@ -92,6 +92,11 @@ class Obsidian(private val app: LibertaliaApp) {
         val carpeta = raiz.findFile(CARPETA)?.takeIf { it.isDirectory } ?: raiz.createDirectory(CARPETA)
             ?: error("No se pudo crear la carpeta")
 
+        // Una sola vez por bóveda: que el grafo de Obsidian enseñe las etiquetas.
+        if (!prefs.getBoolean(CLAVE_GRAFO, false) && runCatching { activarEtiquetasEnGrafo(raiz) }.getOrDefault(false)) {
+            prefs.edit { putBoolean(CLAVE_GRAFO, true) }
+        }
+
         // Los archivos que ya hay, por el libro al que pertenecen.
         val archivos = mutableMapOf<String, Pair<DocumentFile, String>>()
         carpeta.listFiles().filter { it.isFile && it.name.orEmpty().endsWith(".md") }.forEach { archivo ->
@@ -159,6 +164,33 @@ class Obsidian(private val app: LibertaliaApp) {
         return algo
     }
 
+    /**
+     * El grafo de Obsidian trae apagado el interruptor «Tags» (Filtros → Tags): sin él, las
+     * etiquetas no salen y los libros quedan sueltos. Lo activa en `.obsidian/graph.json`
+     * cambiando solo `showTags` (el resto de ajustes del grafo se conserva). Si la carpeta aún
+     * no tiene `.obsidian` (no se ha abierto como bóveda), no hace nada y devuelve false: se
+     * vuelve a intentar en la siguiente sincronización. Se hace una vez: si el usuario lo apaga
+     * después en Obsidian, se respeta.
+     */
+    private fun activarEtiquetasEnGrafo(raiz: DocumentFile): Boolean {
+        val ajustes = raiz.findFile(".obsidian")?.takeIf { it.isDirectory } ?: return false
+        val archivo = ajustes.findFile("graph.json")
+        val json = archivo?.let { leer(it) }?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
+            ?: org.json.JSONObject()
+        if (json.optBoolean("showTags", false)) return true
+        json.put("showTags", true)
+        val destino = archivo ?: ajustes.createFile("application/json", "graph.json") ?: return false
+        // Algunos proveedores añaden «.json» al nombre: el archivo tiene que llamarse justo así.
+        if (destino.name != "graph.json") {
+            destino.delete()
+            return false
+        }
+        val texto = json.toString(2).toByteArray()
+        (app.contentResolver.openOutputStream(destino.uri, "wt") ?: app.contentResolver.openOutputStream(destino.uri, "w"))
+            ?.use { it.write(texto) } ?: return false
+        return true
+    }
+
     private fun leer(archivo: DocumentFile): String? =
         runCatching { app.contentResolver.openInputStream(archivo.uri)?.use { String(it.readBytes()) } }.getOrNull()
 
@@ -175,6 +207,7 @@ class Obsidian(private val app: LibertaliaApp) {
         const val CARPETA = "Libertalia"
         private const val CLAVE_BOVEDA = "boveda"
         private const val CLAVE_HUELLA = "huella_"
+        private const val CLAVE_GRAFO = "grafo_etiquetas"
 
         private val ID_LIBRO = Regex("""(?m)^libertalia:\s*"?([^"\s]+)"?\s*$""")
         private val MARCA = Regex("""%%\s*libertalia:([^\s%]+)\s*%%""")
