@@ -149,6 +149,7 @@ class LectorActivity : AppCompatActivity() {
         publicacionPropia = publicacion
         escucharAlAbrir = savedInstanceState == null && intent.getBooleanExtra(EXTRA_ESCUCHAR, false)
         val esPdf = publicacion.conformsTo(Publication.Profile.PDF)
+        pdfOriginal = esPdf
         // Empieza donde se dejó la lectura (o al girar el móvil, donde se estaba).
         val posicionInicial = LibroAbierto.ultimaPosicion
         val ajustesIniciales = AjustesLectura.paraLibro(this, LibroAbierto.libro?.ajustesTexto)
@@ -197,7 +198,7 @@ class LectorActivity : AppCompatActivity() {
             false,
         )
 
-        aplicarBarrasDelSistema(ajustesIniciales.tema)
+        aplicarBarrasDelSistema(temaInterfaz(ajustesIniciales.tema))
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_lector)
 
@@ -212,7 +213,7 @@ class LectorActivity : AppCompatActivity() {
         val libro = LibroAbierto.libro
         findViewById<ComposeView>(R.id.capa_controles).setContent {
             TemaLibertalia {
-                TemaControlesLector(estado.ajustes.tema) {
+                TemaControlesLector(temaInterfaz(estado.ajustes.tema)) {
                     CapaLector(
                         estado = estado,
                         titulo = libro?.titulo ?: publicacion.metadata.title.orEmpty(),
@@ -269,6 +270,16 @@ class LectorActivity : AppCompatActivity() {
             estado.subrayadoAbierto != null || estado.notaAbierta != null || estado.destacadaAbierta != null ||
             estado.listaDestacadasAbierta
 
+    /** Si lo que se lee es el PDF original (no su modo texto ni un EPUB). */
+    private var pdfOriginal = false
+
+    /**
+     * El tema de la interfaz del lector (barras, paneles, índice): oscuro si la app está en
+     * oscuro; si no, el del tema de lectura. La página sigue siempre su propio tema.
+     */
+    private fun temaInterfaz(tema: TemaLector): TemaLector =
+        if (org.libertalia.reader.ui.ajustes.AjustesApp.esOscuro(this)) TemaLector.OSCURO else tema
+
     /** Aplica los ajustes del panel Aa al libro, a la ventana y a las barras del sistema. */
     private fun aplicarAjustes(ajustes: AjustesLectura) {
         // Si cambia algo que mueve el texto, hay que volver a contar las páginas.
@@ -276,10 +287,12 @@ class LectorActivity : AppCompatActivity() {
         ajustesAplicados = ajustes
         if (estado.usarFirma(firmaDe(ajustes)) && !primeraVez) medirCapitulo(espera = 700)
 
-        val fondo = ContextCompat.getColor(this, ajustes.tema.fondo)
+        // En EPUB y modo texto, el fondo es el de la página (su tema). En el PDF original, lo que
+        // rodea la página es interfaz: sigue el aspecto de la app.
+        val fondo = ContextCompat.getColor(this, (if (pdfOriginal) temaInterfaz(ajustes.tema) else ajustes.tema).fondo)
         findViewById<View>(R.id.raiz_lector).setBackgroundColor(fondo)
         window.setBackgroundDrawable(ColorDrawable(fondo))
-        aplicarBarrasDelSistema(ajustes.tema)
+        aplicarBarrasDelSistema(temaInterfaz(ajustes.tema))
 
         // Brillo solo dentro de la app (no cambia el del móvil).
         window.attributes = window.attributes.apply {
@@ -845,25 +858,11 @@ class LectorActivity : AppCompatActivity() {
             vista.setLayerType(View.LAYER_TYPE_NONE, null)
             return
         }
-        val fondo = ContextCompat.getColor(this, ajustes.tema.fondo)
-        val filtro = if (ajustes.tema.oscuro) {
-            val texto = ContextCompat.getColor(this, ajustes.tema.texto)
-            // Cada canal: resultado = texto + entrada × (fondo − texto) / 255.
-            fun fila(canal: (Int) -> Int, posicion: Int): FloatArray {
-                val f = canal(fondo).toFloat()
-                val t = canal(texto).toFloat()
-                return FloatArray(5).also {
-                    it[posicion] = (f - t) / 255f
-                    it[4] = t
-                }
-            }
-            val r = fila(android.graphics.Color::red, 0)
-            val g = fila(android.graphics.Color::green, 1)
-            val b = fila(android.graphics.Color::blue, 2)
-            ColorMatrixColorFilter(ColorMatrix(r + g + b + floatArrayOf(0f, 0f, 0f, 1f, 0f)))
-        } else {
-            PorterDuffColorFilter(fondo, PorterDuff.Mode.MULTIPLY)
-        }
+        // El papel blanco se tiñe del color de la página (crema o sepia). Nunca se invierte: en
+        // un PDF de imágenes (cómics, escaneos) el tema oscuro lo dejaba en negativo. Con el tema
+        // oscuro la página se queda crema y lo oscuro es lo de alrededor (la interfaz).
+        val tinte = if (ajustes.tema.oscuro) TemaLector.CREMA.fondo else ajustes.tema.fondo
+        val filtro = PorterDuffColorFilter(ContextCompat.getColor(this, tinte), PorterDuff.Mode.MULTIPLY)
         vista.setLayerType(View.LAYER_TYPE_HARDWARE, Paint().apply { colorFilter = filtro })
     }
 
