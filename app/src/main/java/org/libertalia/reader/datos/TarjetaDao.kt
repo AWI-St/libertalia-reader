@@ -85,7 +85,7 @@ interface TarjetaDao {
      */
     @Transaction
     suspend fun unir(a: String, b: String, fecha: Long) {
-        val todos = (grupoDe(a) + grupoDe(b)).distinctBy { it.id }.sortedWith(compareBy({ it.progreso }, { it.fechaCreacion }))
+        val todos = org.libertalia.reader.tarjetas.Fragmentos.ordenar((grupoDe(a) + grupoDe(b)).distinctBy { it.id })
         if (todos.size < 2) return
         reagrupar(todos, fecha)
     }
@@ -125,13 +125,13 @@ interface TarjetaDao {
         grupoDe(id).ifEmpty { listOfNotNull(buscarPorId(id)) }.forEach { eliminar(it.id, fecha) }
     }
 
-    /** El color de una tarjeta se aplica a todos sus subrayados. */
+    /** Pone el mismo color a todos los subrayados de una tarjeta (desde la tarjeta abierta). */
     @Query("UPDATE tarjetas SET color = :color, fechaModificacion = :fecha WHERE id = :idCabeza OR idGrupo = :idCabeza")
     suspend fun cambiarColorGrupo(idCabeza: String, color: ColorSubrayado, fecha: Long)
 
     /** Deja [grupo] (ordenado) como una tarjeta: el primero es la principal, con la nota y las etiquetas de todos. */
     private suspend fun reagrupar(grupo: List<Tarjeta>, fecha: Long) {
-        val ordenado = grupo.sortedWith(compareBy({ it.progreso }, { it.fechaCreacion }))
+        val ordenado = org.libertalia.reader.tarjetas.Fragmentos.ordenar(grupo)
         val cabeza = ordenado.firstOrNull() ?: return
         val nota = ordenado.mapNotNull { it.nota?.trim()?.takeIf(String::isNotEmpty) }.distinct().joinToString("\n\n").ifEmpty { null }
         val etiquetas = ordenado.flatMap { org.libertalia.reader.tarjetas.Etiquetas.de(it) }.distinct()
@@ -143,8 +143,6 @@ interface TarjetaDao {
                     idGrupo = if (principal) null else cabeza.id,
                     nota = if (principal) nota else null,
                     etiquetas = if (principal) etiquetas else null,
-                    // Todos los subrayados de una tarjeta llevan su color (el de la principal).
-                    color = cabeza.color,
                     fechaModificacion = fecha,
                 )
             )

@@ -350,7 +350,11 @@ fun TarjetaPequena(
             Spacer(Modifier.height(6.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            tarjeta.color?.let { Box(Modifier.size(10.dp).clip(CircleShape).background(colorResource(it.color))) }
+            // Un punto por color (una tarjeta unida puede tener varios).
+            Fragmentos.coloresDistintos(tarjeta).forEachIndexed { i, color ->
+                if (i > 0) Spacer(Modifier.width(3.dp))
+                Box(Modifier.size(10.dp).clip(CircleShape).background(colorResource(color.color)))
+            }
             val pagina = paginaDe(tarjeta, libro)
             if (pagina != null) {
                 Spacer(Modifier.width(8.dp))
@@ -442,15 +446,17 @@ fun fraseResaltada(tarjeta: Tarjeta, recortar: Boolean = false): AnnotatedString
     val fondo = tarjeta.color?.let { colorResource(it.color).copy(alpha = 0.45f) } ?: Color.Transparent
     val texto = colorResource(R.color.texto)
     val alrededor = colorResource(R.color.texto_secundario)
+    val coloresFragmentos = Fragmentos.coloresDe(tarjeta).map { colorResource(it.color) }
     val frase = tarjeta.contexto ?: tarjeta.texto
     val subrayado = tarjeta.texto
     val inicio = frase.indexOf(subrayado).takeIf { it >= 0 }
     return buildAnnotatedString {
         if (Fragmentos.esUnida(tarjeta)) {
-            // Subrayados unidos: cada fragmento resaltado y «[…]» entre ellos.
+            // Subrayados unidos: cada fragmento resaltado en su color y «[…]» entre ellos.
             tarjeta.texto.split(Fragmentos.SEPARADOR).forEachIndexed { i, fragmento ->
                 if (i > 0) withStyle(SpanStyle(color = alrededor)) { append(Fragmentos.SEPARADOR) }
-                withStyle(SpanStyle(background = fondo, color = texto, fontWeight = FontWeight.SemiBold)) { append(fragmento) }
+                val suyo = coloresFragmentos.getOrNull(i)?.copy(alpha = 0.45f) ?: fondo
+                withStyle(SpanStyle(background = suyo, color = texto, fontWeight = FontWeight.SemiBold)) { append(fragmento) }
             }
         } else if (inicio == null) {
             // No se encuentra el subrayado dentro de la frase (por ejemplo, tras editarla): todo resaltado.

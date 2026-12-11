@@ -44,7 +44,7 @@ class TarjetasViewModel(aplicacion: Application) : AndroidViewModel(aplicacion) 
     /** Las tarjetas que se ven con los filtros y la búsqueda elegidos. */
     val visibles: List<Tarjeta>
         get() = todas.orEmpty().filter { tarjeta ->
-            (filtroColor == null || tarjeta.color == filtroColor) &&
+            (filtroColor == null || filtroColor in Fragmentos.coloresDe(tarjeta)) &&
                 (filtroEtiqueta == null || filtroEtiqueta in Etiquetas.de(tarjeta)) &&
                 BuscarTexto.coincide(tarjeta, consulta)
         }
@@ -62,7 +62,7 @@ class TarjetasViewModel(aplicacion: Application) : AndroidViewModel(aplicacion) 
         cargado = true
         // El título y el autor se leen siempre del libro: si se editan, las tarjetas cambian solas.
         viewModelScope.launch { app.baseDatos.libros().observar(idLibro).collect { libro = it } }
-        viewModelScope.launch { tarjetasDao.observarSubrayados(idLibro).collect { todas = Fragmentos.agrupar(it) } }
+        viewModelScope.launch { tarjetasDao.observarSubrayados(idLibro).collect { todas = Fragmentos.ordenar(Fragmentos.agrupar(it)) } }
         viewModelScope.launch { app.baseDatos.libros().observarTodos().collect { libros = it } }
         viewModelScope.launch { tarjetasDao.observarTodosLosSubrayados().collect { todasLasTarjetas = Fragmentos.agrupar(it) } }
     }
@@ -70,7 +70,8 @@ class TarjetasViewModel(aplicacion: Application) : AndroidViewModel(aplicacion) 
     fun tarjeta(id: String): Tarjeta? = todas?.firstOrNull { it.id == id }
 
     fun cambiarColor(tarjeta: Tarjeta, color: ColorSubrayado) = guardar {
-        // (En una tarjeta unida, el color es el de todos sus subrayados.)
+        // (En una tarjeta unida, se pone el mismo color a todos sus subrayados; desde el
+        // libro se puede cambiar el de cada uno.)
         tarjetasDao.cambiarColorGrupo(tarjeta.id, color, System.currentTimeMillis())
     }
 

@@ -57,7 +57,7 @@ object ExportarTarjetas {
     }
 
     private fun subrayados(tarjetas: List<Tarjeta>) =
-        tarjetas.filter { it.tipo == TipoTarjeta.SUBRAYADO && !it.eliminada }.sortedWith(compareBy({ it.progreso }, { it.fechaCreacion }))
+        Fragmentos.ordenar(tarjetas.filter { it.tipo == TipoTarjeta.SUBRAYADO && !it.eliminada })
 
     /** Una fila por tarjeta: texto, frase, nota, etiquetas, color, capítulo, página (PDF) y fecha. */
     fun csv(contexto: Context, libro: Libro, tarjetas: List<Tarjeta>): String {
@@ -72,7 +72,7 @@ object ExportarTarjetas {
                 t.contexto.orEmpty(),
                 t.nota.orEmpty(),
                 Etiquetas.de(t).joinToString(" ") { "#$it" },
-                t.color?.let { contexto.getString(it.nombre) }.orEmpty(),
+                Fragmentos.coloresDistintos(t).joinToString(", ") { contexto.getString(it.nombre) },
                 t.capitulo.orEmpty(),
                 t.pagina?.takeIf { libro.formato == Formato.PDF }?.toString().orEmpty(),
                 fecha.format(Date(t.fechaCreacion)),

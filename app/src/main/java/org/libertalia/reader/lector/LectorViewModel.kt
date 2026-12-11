@@ -457,18 +457,17 @@ class LectorViewModel(aplicacion: Application) : AndroidViewModel(aplicacion) {
         }
     }
 
-    /** Subraya lo seleccionado y crea su tarjeta, con la frase completa. */
-    /**
-     * [alturaEnPantalla]: dónde está lo seleccionado en la pantalla, de 0 (arriba) a 1 (abajo).
-     * Readium no siempre dice en qué punto exacto del libro está una selección (solo la
-     * pantalla): con la altura se ordenan bien las tarjetas de una misma pantalla.
-     */
     /**
      * Subraya lo seleccionado y crea su tarjeta. [parrafo] es el número del párrafo (dentro del
      * capítulo) donde empieza la selección: si ya hay otro subrayado en ese párrafo, los dos
      * se unen solos en una tarjeta (se puede «Separar» desde el aviso).
+     *
+     * [sitioEnPantalla]: de 0 a 1, dónde empieza lo seleccionado (en el capítulo o, si no se
+     * sabe, en la pantalla). Readium solo dice en qué pantalla está una selección, así que
+     * todos los subrayados de una pantalla tendrían el mismo progreso: con esto se ordenan
+     * por su sitio en el texto (también los fragmentos de una tarjeta unida).
      */
-    fun subrayar(seleccion: Locator, color: ColorSubrayado, alturaEnPantalla: Double = 0.0, parrafo: Int? = null) {
+    fun subrayar(seleccion: Locator, color: ColorSubrayado, sitioEnPantalla: Double = 0.0, parrafo: Int? = null) {
         val libro = LibroAbierto.libro ?: return
         val texto = seleccion.text.highlight?.trim().orEmpty()
         if (texto.isEmpty()) return
@@ -489,8 +488,8 @@ class LectorViewModel(aplicacion: Application) : AndroidViewModel(aplicacion) {
             contexto = FraseCompleta.de(seleccion.text),
             capitulo = seleccion.title?.takeIf { it.isNotBlank() } ?: capituloActual,
             pagina = paginaPdf ?: paginacion?.pagina,
-            progreso = seleccion.locations.totalProgression
-                ?: ((posicion?.locations?.totalProgression ?: 0.0) + alturaEnPantalla.coerceIn(0.0, 1.0) * 1e-5),
+            progreso = (seleccion.locations.totalProgression ?: posicion?.locations?.totalProgression ?: 0.0) +
+                sitioEnPantalla.coerceIn(0.0, 1.0) * 1e-5,
             posicion = sitio.toString(),
             fechaCreacion = ahora,
             fechaModificacion = ahora,
@@ -562,6 +561,18 @@ class LectorViewModel(aplicacion: Application) : AndroidViewModel(aplicacion) {
         avisar(R.string.unir_separado)
     }
 
+    /** El usuario ha quitado el aviso deslizándolo. */
+    fun quitarAvisoSubrayado() {
+        trabajoAviso?.cancel()
+        avisoSubrayado = false
+    }
+
+    /** El usuario ha quitado el aviso «Subrayados unidos…» deslizándolo. */
+    fun quitarAviso() {
+        trabajoAvisoUnir?.cancel()
+        aviso = null
+    }
+
     private fun mostrarAvisoSubrayado() {
         avisoSubrayado = true
         trabajoAviso?.cancel()
@@ -587,10 +598,8 @@ class LectorViewModel(aplicacion: Application) : AndroidViewModel(aplicacion) {
 
     fun cambiarColor(tarjeta: Tarjeta, color: ColorSubrayado) {
         subrayadoAbierto = tarjeta.copy(color = color)
-        guardarEnSegundoPlano {
-            val grupo = tarjeta.idGrupo ?: tarjeta.id
-            tarjetasDao.cambiarColorGrupo(grupo, color, System.currentTimeMillis())
-        }
+        // Solo este subrayado: en una tarjeta unida, cada fragmento conserva su color.
+        guardarEnSegundoPlano { tarjetasDao.cambiarColor(tarjeta.id, color, System.currentTimeMillis()) }
     }
 
     /** Guarda la nota (o la borra, si queda vacía o con null). */

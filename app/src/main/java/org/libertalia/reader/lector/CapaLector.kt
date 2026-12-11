@@ -221,7 +221,10 @@ fun CapaLector(
                 .navigationBarsPadding()
                 .padding(start = 16.dp, end = 16.dp, bottom = 200.dp),
         ) {
-            AvisoSubrayado(alVer = acciones.abrirTarjetas)
+            // Se puede quitar deslizándolo (si tapa el texto).
+            DeslizarParaQuitar(alQuitar = estado::quitarAvisoSubrayado) {
+                AvisoSubrayado(alVer = acciones.abrirTarjetas)
+            }
         }
 
         // «Unir con otro subrayado»: mientras se elige el otro (se puede pasar de página).
@@ -251,15 +254,20 @@ fun CapaLector(
         }
         // «Subrayados unidos» / «Unido al subrayado de este párrafo · Separar».
         estado.aviso?.let { (texto, separar) ->
-            AvisoUnir(
-                texto = stringResource(texto),
-                boton = separar?.let { stringResource(R.string.unir_separar) },
-                alPulsar = { separar?.let(estado::separar) },
+            // Se puede quitar deslizándolo (si tapa el texto).
+            DeslizarParaQuitar(
+                alQuitar = estado::quitarAviso,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, bottom = 200.dp),
-            )
+            ) {
+                AvisoUnir(
+                    texto = stringResource(texto),
+                    boton = separar?.let { stringResource(R.string.unir_separar) },
+                    alPulsar = { separar?.let(estado::separar) },
+                )
+            }
         }
     }
     AvisoProblemaVoz()
@@ -311,6 +319,8 @@ fun CapaLector(
         org.libertalia.reader.tarjetas.DialogoEtiqueta(
             existentes = org.libertalia.reader.tarjetas.TodasLasEtiquetas.de(estado.todosLosSubrayados),
             yaPuestas = org.libertalia.reader.tarjetas.Etiquetas.de(tarjeta).toSet(),
+            // Las etiquetas que ya se usan en este libro, delante.
+            delLibro = estado.tarjetas.flatMap { org.libertalia.reader.tarjetas.Etiquetas.de(it) }.toSet(),
             alGuardar = {
                 estado.etiquetaAbierta = null
                 estado.anadirEtiqueta(tarjeta, it)

@@ -561,6 +561,8 @@ class LectorActivity : AppCompatActivity() {
      */
     private val menuSeleccion = object : ActionMode.Callback {
         override fun onCreateActionMode(modo: ActionMode, menu: Menu): Boolean {
+            // Sale el menú de Android: la barra propia (de una selección anterior) sobra.
+            estado.barraSeleccion = false
             var orden = 0
             if (estado.sePuedeSubrayar) {
                 ColorSubrayado.entries.forEachIndexed { i, color ->
@@ -598,11 +600,14 @@ class LectorActivity : AppCompatActivity() {
             // Primero se lee lo seleccionado y después se cierra el menú.
             val seleccion = seleccionable.currentSelection()
             // El párrafo donde empieza la selección (para unir solos los subrayados de un
-            // mismo párrafo). Hay que preguntarlo antes de quitar la selección.
-            val parrafo = if (color != null) {
+            // mismo párrafo) y su sitio en el capítulo (para ordenarlos). Hay que preguntarlo
+            // antes de quitar la selección.
+            val sitio = if (color != null) {
                 runCatching { (navegador as? EpubNavigatorFragment)?.evaluateJavascript(JS_PARRAFO) }
-                    .getOrNull()?.trim('"', ' ')?.toDoubleOrNull()?.toInt()
+                    .getOrNull()?.trim('"', ' ')?.split('|')
             } else null
+            val parrafo = sitio?.getOrNull(0)?.toDoubleOrNull()?.toInt()
+            val fraccion = sitio?.getOrNull(1)?.toDoubleOrNull()?.takeIf { it in 0.0..1.0 }
             modo?.finish()
             seleccionable.clearSelection()
             seleccion ?: return@launch
@@ -611,7 +616,7 @@ class LectorActivity : AppCompatActivity() {
                 color != null -> {
                     val alto = (navegador as? Fragment)?.view?.height?.takeIf { it > 0 }
                     val altura = seleccion.rect?.top?.let { arriba -> alto?.let { arriba.toDouble() / it } } ?: 0.0
-                    estado.subrayar(seleccion.locator, color, altura, parrafo)
+                    estado.subrayar(seleccion.locator, color, fraccion ?: altura, parrafo)
                 }
                 id == ID_DICCIONARIO -> abrirDiccionario(texto)
                 id == ID_COPIAR -> getSystemService(ClipboardManager::class.java)
@@ -882,15 +887,21 @@ class LectorActivity : AppCompatActivity() {
         const val EXTRA_ESCUCHAR = "escuchar"
 
         /**
-         * Número del párrafo (o título, elemento de lista, cita...) donde empieza la selección,
-         * contando desde el principio del capítulo; -1 si no se sabe.
+         * Dónde empieza la selección, como «párrafo|fracción»: el número del párrafo (o título,
+         * elemento de lista, cita...) contando desde el principio del capítulo (-1 si no se sabe)
+         * y cuánto texto del capítulo hay antes de ella, de 0 a 1 (-1 si no se sabe). La fracción
+         * sirve para ordenar los subrayados de una misma pantalla por su sitio en el texto
+         * (Readium solo dice en qué pantalla están).
          */
         const val JS_PARRAFO =
-            "(function(){var s=window.getSelection();if(!s||s.rangeCount==0)return -1;" +
-                "var n=s.getRangeAt(0).startContainer;var e=n.nodeType==1?n:n.parentElement;if(!e)return -1;" +
+            "(function(){var s=window.getSelection();if(!s||s.rangeCount==0)return '-1|-1';" +
+                "var g=s.getRangeAt(0),fr=-1;" +
+                "try{var r=document.createRange();r.setStart(document.body,0);r.setEnd(g.startContainer,g.startOffset);" +
+                "var t=document.body.textContent.length;if(t>0)fr=Math.min(1,r.toString().length/t);}catch(x){}" +
+                "var n=g.startContainer;var e=n.nodeType==1?n:n.parentElement;if(!e)return '-1|'+fr;" +
                 "var q='p,li,blockquote,h1,h2,h3,h4,h5,h6,dd,dt,pre,figcaption';" +
-                "var b=e.closest(q);if(!b)return -1;" +
-                "return Array.prototype.indexOf.call(document.querySelectorAll(q),b);})()"
+                "var b=e.closest(q);if(!b)return '-1|'+fr;" +
+                "return Array.prototype.indexOf.call(document.querySelectorAll(q),b)+'|'+fr;})()"
 
         /**
          * Readium coloca las páginas del capítulo en columnas, una al lado de otra. Si un tirador de
@@ -922,8 +933,13 @@ class LectorActivity : AppCompatActivity() {
                 "if(igual(a,[r.startContainer,r.startOffset])&&igual(z,[r.endContainer,r.endOffset]))return 0;" +
                 "s.setBaseAndExtent(a[0],a[1],z[0],z[1]);return 1;}"
 
-        /** Recorta la selección justo antes de subrayar (ver [FUNCION_RECORTAR]). */
-        const val JS_RECORTAR_SELECCION = "($FUNCION_RECORTAR)(false)"
+        /**
+         * Recorta la selección justo antes de subrayar (ver [FUNCION_RECORTAR]). Antes, si el
+         * navegador había movido mal el extremo fijo de la selección, se devuelve a su sitio
+         * (ver [JS_SIN_TEMBLOR]).
+         */
+        const val JS_RECORTAR_SELECCION =
+            "(window.__libertaliaCorregir&&window.__libertaliaCorregir()),($FUNCION_RECORTAR)(false)"
 
         /**
          * Mientras hay texto seleccionado, la página no se mueve: si el navegador la desplaza
@@ -934,6 +950,15 @@ class LectorActivity : AppCompatActivity() {
          * veces lleva el inicio a la página anterior cuando el tirador sube a la primera línea),
          * un segundo después se recorta a lo que se ve y se avisa a la app ([PuenteSeleccion]):
          * al cambiarla así, Android quita sus tiradores y su menú, y la app enseña su propia barra.
+         *
+         * Extremo que salta: cuando un párrafo empieza en una página y sigue en la siguiente, y la
+         * selección empieza en su primera línea, el navegador coloca mal (o no dibuja) el tirador
+         * de ese extremo. Al arrastrar el otro tirador, el extremo que debía quedarse quieto salta
+         * a otra parte del párrafo y la selección sale «al revés» o en otro sitio. Se nota porque
+         * el extremo fijo cambia nada más empezar a arrastrar (mientras el otro sigue donde
+         * estaba): se devuelve en ese mismo momento a donde estaba (`buena`), y el navegador sigue
+         * el arrastre desde ahí, con su menú. Si aun así quedara mal, se corrige al soltar o al
+         * elegir un color (`__libertaliaCorregir`).
          * Se instala una vez en cada capítulo.
          */
         const val JS_SIN_TEMBLOR =
@@ -941,10 +966,33 @@ class LectorActivity : AppCompatActivity() {
                 "var recortar=$FUNCION_RECORTAR,espera=null,recortada=false;" +
                 "function avisar(f){try{if(window.Libertalia)window.Libertalia[f]();}catch(x){}}" +
                 "var fijo=null;function e(){return document.scrollingElement||document.documentElement;}" +
+                // Extremos de la selección anterior y, si el fijo ha saltado, dónde estaba de verdad.
+                "var previa=null,buena=null,falsa=null;" +
+                "function pos(n,o){return{n:n,o:o};}" +
+                "function entre(a,b){var r=document.createRange();try{r.setStart(a.n,a.o);r.setEnd(b.n,b.o);}catch(x){return null;}" +
+                "return r.collapsed?null:r.toString();}" +
+                "function hueco(a,b){var t=entre(a,b);if(t===null)t=entre(b,a);return t===null?'':t;}" +
+                // Mismo sitio, o dentro de la misma palabra (el navegador a veces ajusta a la palabra).
+                "function cerca(a,b){if(!a||!b)return false;if(a.n===b.n&&a.o==b.o)return true;" +
+                "var t=hueco(a,b).trim();return t.length<40&&!/\\s/.test(t);}" +
+                "function apuntar(){var s=getSelection();previa=s&&s.rangeCount&&!s.isCollapsed?" +
+                "{a:pos(s.anchorNode,s.anchorOffset),f:pos(s.focusNode,s.focusOffset)}:null;}" +
+                // Devuelve el extremo fijo a su sitio. 1 si ha cambiado algo.
+                "function corregir(){if(!buena)return 0;var s=getSelection(),b=buena;buena=null;falsa=null;" +
+                "if(!s||!s.rangeCount)return 0;try{s.setBaseAndExtent(b.n,b.o,s.focusNode,s.focusOffset);}catch(x){return 0;}" +
+                "apuntar();return 1;}" +
+                "window.__libertaliaCorregir=corregir;" +
                 "document.addEventListener('selectionchange',function(){var s=getSelection();clearTimeout(espera);" +
-                "if(s&&!s.isCollapsed){if(fijo===null)fijo=e().scrollLeft;" +
-                "espera=setTimeout(function(){if(recortar(true)){recortada=true;avisar('seleccionRecortada');}},1000);}" +
-                "else{fijo=null;if(recortada){recortada=false;avisar('seleccionQuitada');}}});" +
+                "if(s&&s.rangeCount&&!s.isCollapsed){if(fijo===null)fijo=e().scrollLeft;" +
+                "var a=pos(s.anchorNode,s.anchorOffset),f=pos(s.focusNode,s.focusOffset);" +
+                "if(falsa&&cerca(a,falsa)){}" +
+                "else if(previa&&!cerca(a,previa.a)&&!cerca(a,previa.f)&&(cerca(f,previa.a)||cerca(f,previa.f))){" +
+                "buena=hueco(f,previa.a).length>=hueco(f,previa.f).length?previa.a:previa.f;falsa=a;corregir();}" +
+                "else{buena=null;falsa=null;}" +
+                "previa={a:a,f:f};" +
+                "espera=setTimeout(function(){var c=corregir();if(recortar(true))c=1;apuntar();" +
+                "if(c){recortada=true;avisar('seleccionRecortada');}},1000);}" +
+                "else{fijo=null;previa=null;buena=null;falsa=null;if(recortada){recortada=false;avisar('seleccionQuitada');}}});" +
                 "window.addEventListener('scroll',function(){" +
                 "if(fijo!==null&&Math.abs(e().scrollLeft-fijo)>1)e().scrollLeft=fijo;},true);" +
                 "return 1;})()"

@@ -1,6 +1,20 @@
 package org.libertalia.reader.lector
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.sign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -428,4 +442,52 @@ fun AvisoSubrayado(alVer: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/**
+ * Envuelve un aviso flotante para poder quitarlo deslizándolo con el dedo (hacia un lado,
+ * arriba o abajo), como las notificaciones de Android. Si se suelta antes de tiempo, vuelve
+ * a su sitio. Los botones de dentro siguen funcionando con un toque.
+ */
+@Composable
+fun DeslizarParaQuitar(alQuitar: () -> Unit, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
+    val sitio = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val alcance = rememberCoroutineScope()
+    var tamano by remember { mutableStateOf(IntSize(1, 1)) }
+    val quitar by rememberUpdatedState(alQuitar)
+    Box(
+        modifier
+            .onSizeChanged { tamano = it }
+            .graphicsLayer {
+                translationX = sitio.value.x
+                translationY = sitio.value.y
+                // Se va apagando según se aleja.
+                val lejos = maxOf(abs(sitio.value.x) / tamano.width, abs(sitio.value.y) / (tamano.height * 2f))
+                alpha = (1f - lejos).coerceIn(0f, 1f)
+            }
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragEnd = {
+                        val v = sitio.value
+                        alcance.launch {
+                            when {
+                                abs(v.x) > tamano.width / 4f -> {
+                                    sitio.animateTo(Offset(sign(v.x) * tamano.width * 1.2f, v.y))
+                                    quitar()
+                                }
+                                abs(v.y) > tamano.height * 0.6f -> {
+                                    sitio.animateTo(Offset(v.x, sign(v.y) * tamano.height * 2.5f))
+                                    quitar()
+                                }
+                                else -> sitio.animateTo(Offset.Zero)
+                            }
+                        }
+                    },
+                    onDragCancel = { alcance.launch { sitio.animateTo(Offset.Zero) } },
+                ) { cambio, arrastre ->
+                    cambio.consume()
+                    alcance.launch { sitio.snapTo(sitio.value + arrastre) }
+                }
+            },
+    ) { contenido() }
 }

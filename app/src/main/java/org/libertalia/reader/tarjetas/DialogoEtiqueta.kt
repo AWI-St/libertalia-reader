@@ -63,19 +63,27 @@ object ReglasEtiquetas {
      * («fil» → «filosofía»), después las que lo contienen; dentro de cada grupo, de la más
      * usada a la menos ([existentes] ya viene en ese orden). Sin escribir nada, las más usadas.
      * No se sugieren las que ya tiene la tarjeta. Sin distinguir mayúsculas ni tildes.
+     *
+     * [delLibro]: las etiquetas que ya se usan en el libro de la tarjeta. Van siempre delante
+     * (para etiquetar el libro con las suyas); después, las de otros libros.
      */
     fun sugerencias(
         existentes: List<Pair<String, Int>>,
         escrito: String,
         yaPuestas: Set<String>,
         maximo: Int = 8,
+        delLibro: Set<String> = emptySet(),
     ): List<Pair<String, Int>> {
         val libres = existentes.filter { it.first !in yaPuestas }
+        val (propias, otras) = libres.partition { it.first in delLibro }
         val buscada = BuscarTexto.normalizar(limpiar(escrito))
-        if (buscada.isEmpty()) return libres.take(maximo)
-        val empiezan = libres.filter { BuscarTexto.normalizar(it.first).startsWith(buscada) }
-        val contienen = libres.filter { it !in empiezan && BuscarTexto.normalizar(it.first).contains(buscada) }
-        return (empiezan + contienen).take(maximo)
+        fun parecidas(lista: List<Pair<String, Int>>): List<Pair<String, Int>> {
+            if (buscada.isEmpty()) return lista
+            val empiezan = lista.filter { BuscarTexto.normalizar(it.first).startsWith(buscada) }
+            val contienen = lista.filter { it !in empiezan && BuscarTexto.normalizar(it.first).contains(buscada) }
+            return empiezan + contienen
+        }
+        return (parecidas(propias) + parecidas(otras)).take(maximo)
     }
 }
 
@@ -91,13 +99,16 @@ object ReglasEtiquetas {
 fun DialogoEtiqueta(
     existentes: List<Pair<String, Int>>,
     yaPuestas: Set<String>,
+    delLibro: Set<String> = emptySet(),
     alGuardar: (String) -> Unit,
     alCerrar: () -> Unit,
 ) {
     var texto by rememberSaveable { mutableStateOf("") }
     val foco = remember { FocusRequester() }
     LaunchedEffect(Unit) { foco.requestFocus() }
-    val sugerencias = remember(texto, existentes, yaPuestas) { ReglasEtiquetas.sugerencias(existentes, texto, yaPuestas) }
+    val sugerencias = remember(texto, existentes, yaPuestas, delLibro) {
+        ReglasEtiquetas.sugerencias(existentes, texto, yaPuestas, delLibro = delLibro)
+    }
     val valida = ReglasEtiquetas.limpiar(texto).isNotEmpty()
 
     AlertDialog(

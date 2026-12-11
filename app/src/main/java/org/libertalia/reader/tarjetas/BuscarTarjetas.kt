@@ -194,9 +194,11 @@ private fun Resultado(tarjeta: Tarjeta, alPulsar: () -> Unit) {
             .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            tarjeta.color?.let {
-                androidx.compose.foundation.layout.Box(Modifier.size(10.dp).clip(CircleShape).background(colorResource(it.color)))
-                Spacer(Modifier.width(8.dp))
+            // Un punto por color (una tarjeta unida puede tener varios).
+            val colores = Fragmentos.coloresDistintos(tarjeta)
+            colores.forEachIndexed { i, color ->
+                androidx.compose.foundation.layout.Box(Modifier.size(10.dp).clip(CircleShape).background(colorResource(color.color)))
+                Spacer(Modifier.width(if (i == colores.lastIndex) 8.dp else 3.dp))
             }
             Text(
                 tarjeta.capitulo.orEmpty(),

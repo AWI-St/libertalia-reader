@@ -188,7 +188,10 @@ fun PantallaTarjeta(
                 )
                 Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SelectorColores(tarjeta.color, { estado.cambiarColor(tarjeta, it) }, Modifier.weight(1f))
+                    // Si los fragmentos tienen colores distintos, no se marca ninguno; elegir uno
+                    // se lo pone a todos.
+                    val elegido = Fragmentos.coloresDistintos(tarjeta).singleOrNull() ?: tarjeta.color.takeIf { !Fragmentos.esUnida(tarjeta) }
+                    SelectorColores(elegido, { estado.cambiarColor(tarjeta, it) }, Modifier.weight(1f))
                 }
                 // (Una tarjeta con varios subrayados unidos no se edita: cada fragmento es del libro.)
                 if (!Fragmentos.esUnida(tarjeta)) {
@@ -334,6 +337,8 @@ fun PantallaTarjeta(
         DialogoEtiqueta(
             existentes = TodasLasEtiquetas.de(estado.todasLasTarjetas),
             yaPuestas = Etiquetas.de(tarjeta).toSet(),
+            // Las etiquetas que ya se usan en el libro de esta tarjeta, delante.
+            delLibro = estado.todasLasTarjetas.filter { it.idLibro == tarjeta.idLibro }.flatMap { Etiquetas.de(it) }.toSet(),
             alGuardar = {
                 anadiendoEtiqueta = false
                 estado.anadirEtiqueta(tarjeta, it)

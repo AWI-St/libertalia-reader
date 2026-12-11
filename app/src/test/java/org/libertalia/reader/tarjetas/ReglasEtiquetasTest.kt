@@ -36,4 +36,14 @@ class ReglasEtiquetasTest {
         val r = ReglasEtiquetas.sugerencias(existentes, "#hon", emptySet()).map { it.first }
         assertEquals(listOf("honor"), r)
     }
+
+    @Test
+    fun lasDelLibroVanDelante_yLasDemasDetras() {
+        val delLibro = setOf("historia", "biofilia")
+        val r = ReglasEtiquetas.sugerencias(existentes, "", emptySet(), delLibro = delLibro).map { it.first }
+        assertEquals(listOf("historia", "biofilia", "aventuras", "honor", "filosofía", "filología"), r)
+        // Al escribir, también: «fil» → primero biofilia (del libro), luego las de otros libros.
+        val f = ReglasEtiquetas.sugerencias(existentes, "fil", emptySet(), delLibro = delLibro).map { it.first }
+        assertEquals(listOf("biofilia", "filosofía", "filología"), f)
+    }
 }
